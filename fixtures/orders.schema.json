@@ -1,0 +1,9 @@
+{
+  "columns": {
+    "order_id": {"type": "string", "required": true},
+    "order_date": {"type": "date", "required": true},
+    "quantity": {"type": "integer", "required": true, "min": 1},
+    "amount": {"type": "number", "required": true, "min": 0},
+    "segment": {"type": "string", "required": true}
+  }
+}

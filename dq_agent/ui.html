@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data Quality Analyst</title>
+<style>
+:root{font-family:system-ui,-apple-system,sans-serif;color:#1d2939;background:#f6f8fc}
+body{max-width:980px;margin:36px auto;padding:0 20px} h1{margin:0;color:#14334e} h2{font-size:18px}
+.tag{display:inline-block;border-radius:99px;background:#e3f3ee;color:#195b43;padding:5px 11px;font-size:13px;font-weight:700}
+.card{background:white;border:1px solid #dce4ee;border-radius:13px;padding:22px;margin-top:18px}
+label{display:block;font-weight:650;margin:12px 0} input,textarea{box-sizing:border-box;width:100%;border:1px solid #c8d5e0;border-radius:7px;padding:10px;background:#fff}
+textarea{font-family:monospace;min-height:100px} button{color:white;background:#125d79;border:0;padding:12px 18px;border-radius:8px;font-weight:700;cursor:pointer}button:disabled{opacity:.55;cursor:wait}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.metric{border-radius:9px;padding:14px;background:#eef5fa}.value{font-size:26px;font-weight:750;color:#125d79;display:block}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:9px;text-align:left;border-bottom:1px solid #dce4ee;overflow-wrap:anywhere}
+.scroll{overflow:auto}pre{overflow:auto;background:#f6f9fb;border-radius:8px;padding:12px;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}.muted{color:#52657b}
+.error{color:#b42318} li{margin:8px 0} [hidden]{display:none}
+</style>
+</head>
+<body>
+<header><span class="tag">LOCAL · READ-ONLY</span><h1>Data Quality Analyst</h1>
+<p class="muted">A bounded, tool-using assistant for auditing CSVs before analysis. It never changes the source data.</p></header>
+<form id="upload" class="card">
+<label for="csv">CSV file · UTF-8, max 5 MB</label><input id="csv" type="file" name="csv_file" accept=".csv,text/csv" required>
+<label for="contract">Optional JSON data contract</label>
+<textarea id="contract" name="contract_json" placeholder='{"columns":{"amount":{"type":"number","required":true,"min":0}}}'></textarea>
+<button id="run" type="submit">Run data-quality audit</button>
+<p class="muted">Default planner is deterministic. This local UI does not call any external AI service.</p>
+<p id="status" aria-live="polite"></p>
+</form>
+<section class="card" id="report" hidden>
+<h2>Audit summary</h2><div id="metrics" class="grid"></div>
+<p class="muted">Flags can overlap and are not unique affected rows. Outliers are review candidates, not automatic errors.</p>
+<h2>Column profile</h2><div class="scroll"><table><thead><tr><th>Column</th><th>Observed type</th><th>Missing</th><th>Unique nonblank</th></tr></thead><tbody id="columns"></tbody></table></div>
+<h2>Suggested human review</h2><ul id="actions"></ul>
+<h2>Tool execution trace</h2><ul id="trace"></ul>
+<details><summary>Full evidence JSON</summary><pre id="json"></pre></details>
+</section>
+<footer><p class="muted">Learning project · synthetic sample only in this repository · no automatic repair.</p></footer>
+<script>
+const byId=id=>document.getElementById(id);
+const item=(parent,tag,text)=>{const el=document.createElement(tag);el.textContent=text;parent.append(el);return el;};
+const form=byId('upload'), status=byId('status'), button=byId('run');
+function show(report){
+ const e=report.evidence,p=e.profile_columns, metrics=byId('metrics');
+ metrics.replaceChildren(); const schema=e.check_schema, missing=p.columns.reduce((s,c)=>s+c.missing_count,0);
+ const flags=e.check_outliers.columns.reduce((s,c)=>s+c.flag_count,0);
+ for(const [label,value] of [['Rows',p.row_count],['Blank fields',missing],['Exact duplicates',e.check_duplicates.exact_duplicate_count],['Schema flags',schema.status==='checked'?schema.issue_count:'Not checked'],['Numeric flags',flags]]){
+  const card=document.createElement('div');card.className='metric';const metric=item(card,'span',String(value));metric.className='value';item(card,'span',label);metrics.append(card);
+ }
+ const body=byId('columns');body.replaceChildren();
+ for(const c of p.columns){const tr=document.createElement('tr');for(const v of [c.column,c.inferred_type,c.missing_count,c.unique_nonblank_count])item(tr,'td',String(v));body.append(tr);}
+ const actions=byId('actions');actions.replaceChildren();
+ for(const a of report.recommendations)item(actions,'li',[a.column || (a.columns||[]).join(', '),a.action,a.count==null?'': '('+a.count+')'].filter(Boolean).join(' — '));
+ if(!report.recommendations.length)item(actions,'li','No flags detected by the configured checks. This is not a guarantee of data quality.');
+ const trace=byId('trace');trace.replaceChildren();for(const t of report.tool_trace)item(trace,'li',t.tool+' · '+t.origin+' · '+t.status);
+ byId('json').textContent=JSON.stringify(report,null,2);byId('report').hidden=false;
+}
+form.addEventListener('submit',async event=>{
+ event.preventDefault();button.disabled=true; status.textContent='Auditing locally…';status.className='muted';byId('report').hidden=true;
+ try{
+  const file=byId('csv').files[0];if(file.size>5000000)throw new Error('File is larger than 5 MB.');
+  const response=await fetch('/analyze',{method:'POST',body:new FormData(form)});
+  const report=await response.json();if(!response.ok)throw new Error(typeof report.detail==='string'?report.detail:'Invalid input');
+  show(report);status.textContent=report.review_required?'Audit complete · human review required.':'Audit complete · no flags detected.';
+ }catch(error){status.textContent=String(error.message);status.className='error';}
+ finally{button.disabled=false;}
+});
+</script>
+</body></html>

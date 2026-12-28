@@ -1,0 +1,176 @@
+"""Public Streamlit portfolio demo: no keys, model calls, or persistent uploads."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import streamlit as st
+
+from dq_agent.agent import analyze
+from dq_agent.data import InputError, MAX_SCHEMA_BYTES, parse_csv, parse_schema
+
+ROOT = Path(__file__).resolve().parent
+SAMPLE_CSV = ROOT / "fixtures" / "orders.csv"
+SAMPLE_SCHEMA = ROOT / "fixtures" / "orders.schema.json"
+# More conservative limits than the reusable engine for a shared free host.
+DEMO_MAX_BYTES = 1_000_000
+DEMO_MAX_ROWS = 20_000
+DEMO_MAX_COLUMNS = 50
+
+
+def audit(raw: bytes, schema_raw: bytes | None = None) -> dict:
+    """Run the same read-only engine as the CLI, with public-demo limits."""
+    if len(raw) > DEMO_MAX_BYTES:
+        raise InputError("Public demo limit: CSV must be at most 1 MB.")
+    dataset = parse_csv(raw)
+    if len(dataset.rows) > DEMO_MAX_ROWS or len(dataset.columns) > DEMO_MAX_COLUMNS:
+        raise InputError("Public demo limit: at most 20,000 rows and 50 columns.")
+    if schema_raw and len(schema_raw) > MAX_SCHEMA_BYTES:
+        raise InputError("Schema must be at most 100 KB.")
+    schema = parse_schema(schema_raw) if schema_raw else None
+    # No optional remote planner is passed, regardless of environment variables.
+    return analyze(dataset, schema)
+
+
+def render_report(report: dict) -> None:
+    evidence = report["evidence"]
+    profile = evidence["profile_columns"]
+    duplicates = evidence["check_duplicates"]
+    schema = evidence["check_schema"]
+    outliers = evidence["check_outliers"]
+    missing = sum(c["missing_count"] for c in profile["columns"])
+    numeric_flags = sum(c["flag_count"] for c in outliers["columns"])
+
+    st.subheader("Quality overview")
+    first, second, third = st.columns(3)
+    first.metric("Data rows", f"{profile['row_count']:,}")
+    second.metric("Columns", profile["column_count"])
+    third.metric("Missing fields", missing)
+    first, second, third = st.columns(3)
+    first.metric("Extra exact duplicates", duplicates["exact_duplicate_count"])
+    second.metric("Schema flags", schema["issue_count"] if schema["status"] == "checked" else "Not checked")
+    third.metric("Numeric review flags", numeric_flags)
+    if report["review_required"]:
+        st.warning("Human review recommended. The audit does not change or delete any rows.")
+    else:
+        st.success("No flags detected by the configured checks. This is not a guarantee of data accuracy.")
+    st.caption("Counts may overlap. They are individual checks, not unique affected records or a quality score.")
+
+    profile_tab, evidence_tab, actions_tab, trace_tab = st.tabs(
+        ["Column profile", "Check evidence", "Review recommendations", "Execution trace"]
+    )
+    with profile_tab:
+        st.caption("Observed types and missingness; report contains no raw row values.")
+        records = [{
+            "Column": c["column"],
+            "Observed type": c["inferred_type"],
+            "Missing": c["missing_count"],
+            "Missing (%)": round(c["missing_rate"] * 100, 2),
+            "Distinct nonblank": c["unique_nonblank_count"],
+            "Numeric parsed": c["numeric_parse_count"],
+            "Example missing data rows": ", ".join(map(str, c["missing_example_rows"])),
+        } for c in profile["columns"]]
+        st.dataframe(records, hide_index=True, width="stretch")
+
+    with evidence_tab:
+        st.markdown("**Exact duplicates**")
+        st.caption(duplicates["method"])
+        st.dataframe(duplicates["examples"], hide_index=True, width="stretch")
+        st.markdown("**Validation contract**")
+        if schema["status"] != "checked":
+            st.info(schema["note"])
+        else:
+            if schema["missing_columns"]:
+                st.text("Missing columns: " + ", ".join(schema["missing_columns"]))
+            if schema["extra_columns"]:
+                st.text("Extra columns: " + ", ".join(schema["extra_columns"]))
+            violations = [{
+                "Column": v["column"], "Reason": v["reason"], "Count": v["count"],
+                "Example data rows": ", ".join(map(str, v["example_rows"]))
+            } for v in schema["violations"]]
+            st.dataframe(violations, hide_index=True, width="stretch")
+        st.markdown("**Robust numeric review**")
+        st.caption(outliers["note"])
+        st.dataframe([{
+            "Column": v["column"],
+            "Numeric values": v["numeric_count"],
+            "Flag count": v["flag_count"],
+            "Status": v["status"],
+            "Method": v["method"] or "—",
+            "Example data rows": ", ".join(map(str, v["flag_example_rows"])),
+        } for v in outliers["columns"]], hide_index=True, width="stretch")
+
+    with actions_tab:
+        st.caption("All actions require a human to investigate and approve follow-up. They are not automated fixes.")
+        recommendations = [{
+            "Category": r["category"],
+            "Column(s)": r.get("column", ", ".join(r.get("columns", []))),
+            "Count": r.get("count"),
+            "Action": r["action"],
+        } for r in report["recommendations"]]
+        if recommendations:
+            st.dataframe(recommendations, hide_index=True, width="stretch")
+        else:
+            st.info("No recommendations from the current evidence.")
+
+    with trace_tab:
+        st.info("Deterministic local planner · allowlisted tools · no external LLM calls")
+        st.dataframe(report["tool_trace"], hide_index=True, width="stretch")
+        for limitation in report["limitations"]:
+            st.text("• " + limitation)
+        st.caption(report["row_numbering"])
+
+    st.download_button(
+        "Download evidence report (JSON)",
+        data=json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False),
+        file_name="data_quality_report.json",
+        mime="application/json",
+        on_click="ignore",
+        help="Review before sharing: column names and aggregate statistics may themselves be sensitive.",
+    )
+
+
+def main() -> None:
+    st.set_page_config(page_title="Data Quality Analyst | Portfolio Demo", page_icon="🔍", layout="wide")
+    st.title("Data Quality Analyst Agent")
+    st.caption("A portfolio learning build · deterministic tool orchestration · Python")
+    st.markdown(
+        "Audit a CSV before it enters a business reporting pipeline. "
+        "Explore missing fields, duplicate records, validation rules, and robust outlier evidence."
+    )
+    st.sidebar.markdown("### Demo safeguards")
+    st.sidebar.markdown(
+        "- Read-only analysis\n- No API key or external LLM\n- No intentional persistence or logging of inputs\n"
+        "- 1 MB CSV • 20,000 rows • 50 columns\n- [Source repository](https://github.com/AK-1809-TRIGGER/Data-quality-agent)"
+    )
+    source = st.radio("Choose a dataset", ["Synthetic orders sample", "Upload a non-sensitive CSV"], horizontal=True)
+    if source == "Synthetic orders sample":
+        st.caption("Synthetic demonstration data. Results are not measured business or client outcomes.")
+        with st.expander("Inspect the synthetic sample and its validation contract"):
+            st.code(SAMPLE_CSV.read_text(encoding="utf-8"), language="csv")
+            st.code(SAMPLE_SCHEMA.read_text(encoding="utf-8"), language="json")
+        report = audit(SAMPLE_CSV.read_bytes(), SAMPLE_SCHEMA.read_bytes())
+        render_report(report)
+    else:
+        st.warning(
+            "This public app processes uploads on its hosting server. "
+            "Use only synthetic, anonymized, or otherwise non-sensitive data; "
+            "never upload personal, confidential, or proprietary records."
+        )
+        upload = st.file_uploader("CSV file (UTF-8, 1 MB maximum)", type=["csv"])
+        schema_text = st.text_area("Optional JSON validation contract (100 KB maximum)",
+                                   placeholder='{"columns":{"amount":{"type":"number","min":0}}}')
+        allowed = st.checkbox("I confirm this file is non-sensitive and may be processed on the hosting server.")
+        if st.button("Run read-only audit", type="primary", disabled=not (upload and allowed)):
+            try:
+                schema_raw = schema_text.encode("utf-8") if schema_text.strip() else None
+                report = audit(upload.getvalue(), schema_raw)
+            except InputError as exc:
+                st.error(str(exc))
+            else:
+                render_report(report)
+
+
+if __name__ == "__main__":
+    main()

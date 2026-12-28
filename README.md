@@ -62,6 +62,20 @@ python -m dq_agent fixtures/orders.csv --schema fixtures/orders.schema.json --fa
 
 Exit code `0`: report generated; `1`: flags detected with `--fail-on-issues`; `2`: invalid input/configuration.
 
+## Streamlit portfolio demo (optional, no API keys)
+
+Run the interactive version locally:
+
+```bash
+python -m pip install -r requirements.txt
+python -m streamlit run streamlit_app.py
+python -m unittest discover -s tests_streamlit -v
+```
+
+This entry point reuses the same read-only engine as the CLI and FastAPI adapters. It opens directly on synthetic order records and offers an aggregate quality report, evidence tables, human-review recommendations, a deterministic execution trace, and a JSON download. The public-demo upload is intentionally capped at 1 MB, 20,000 rows and 50 columns, and requires an explicit non-sensitive-data confirmation. No raw upload data is displayed, intentionally persisted, or sent to an external LLM. On a hosted app the hosting server still receives the upload: **never upload personal, confidential, or proprietary data**.
+
+For Streamlit Community Cloud, select this repository, branch `main`, main file path `streamlit_app.py`, and Python 3.12. The app uses the pinned dependency in `requirements.txt`; no secrets, paid APIs or cloud resources need to be configured. The public hosted URL and deployment status should be added here only after a deployment is verified.
+
 ## Local web UI + REST API (optional)
 
 ```bash
@@ -128,6 +142,6 @@ Blank or whitespace-only fields are missing; the literal strings NA, N/A, NULL, 
 - Exact duplicate rows may represent valid repeated business events. Inferred types are descriptive, not rules.
 - Robust outlier checks require at least eight numeric values and skip insufficient variation. Very large-magnitude values are scaled for numerical stability. Flags do not imply an error or fraud.
 - An explicit schema is needed to detect business validity; a local user still decides whether and how to remediate. No transformations are implemented.
-- No cloud deployment or production authentication is claimed. See the [container and private AWS/GCP deployment checklist](DEPLOYMENT.md); the Docker build itself has not been tested.
+- No production authentication or private production cloud deployment is claimed. See the [container and private AWS/GCP deployment checklist](DEPLOYMENT.md); the Docker build itself has not been tested.
 
 Read the [interview guide](INTERVIEW_GUIDE.md) before adding any claims about the build to a résumé.

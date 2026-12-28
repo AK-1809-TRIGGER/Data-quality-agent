@@ -1,5 +1,7 @@
 # Data Quality Analyst Agent
 
+**[Open live Streamlit demo](https://abhi-data-quality.streamlit.app/)** · Audit the synthetic CSV and review check evidence.
+
 **Read-only CSV auditing for reliable business reporting.** A portfolio learning build (AI-assisted) that turns a messy export into a structured evidence report with prioritized, human-reviewable remediation suggestions. It separates tool selection from deterministic calculations: the planner never invents counts.
 
 <p>
@@ -74,7 +76,7 @@ python -m unittest discover -s tests_streamlit -v
 
 This entry point reuses the same read-only engine as the CLI and FastAPI adapters. It opens directly on synthetic order records and offers an aggregate quality report, evidence tables, human-review recommendations, a deterministic execution trace, and a JSON download. The public-demo upload is intentionally capped at 1 MB, 20,000 rows and 50 columns, and requires an explicit non-sensitive-data confirmation. No raw upload data is displayed, intentionally persisted, or sent to an external LLM. On a hosted app the hosting server still receives the upload: **never upload personal, confidential, or proprietary data**.
 
-For Streamlit Community Cloud, select this repository, branch `main`, main file path `streamlit_app.py`, and Python 3.12. The app uses the pinned dependency in `requirements.txt`; no secrets, paid APIs or cloud resources need to be configured. The public hosted URL and deployment status should be added here only after a deployment is verified.
+For Streamlit Community Cloud, select this repository, branch `main`, main file path `streamlit_app.py`, and Python 3.12. The app uses the pinned dependency in `requirements.txt`; no secrets, paid APIs or cloud resources need to be configured.
 
 ## Local web UI + REST API (optional)
 

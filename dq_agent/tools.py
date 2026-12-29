@@ -32,16 +32,19 @@ def profile_columns(ds: Dataset) -> dict[str, Any]:
 
 def check_duplicates(ds: Dataset) -> dict[str, Any]:
     first: dict[tuple[str, ...], int] = {}
+    duplicate_count = 0
     duplicate_rows = []
     for i, row in enumerate(ds.rows, start=1):
         if row in first:
-            duplicate_rows.append({"row": i, "first_row": first[row]})
+            duplicate_count += 1
+            if len(duplicate_rows) < EXAMPLES_LIMIT:
+                duplicate_rows.append({"row": i, "first_row": first[row]})
         else:
             first[row] = i
     return {
-        "exact_duplicate_count": len(duplicate_rows),
-        "duplicate_rate": round(len(duplicate_rows) / len(ds.rows), 6) if ds.rows else 0.0,
-        "examples": duplicate_rows[:EXAMPLES_LIMIT],
+        "exact_duplicate_count": duplicate_count,
+        "duplicate_rate": round(duplicate_count / len(ds.rows), 6) if ds.rows else 0.0,
+        "examples": duplicate_rows,
         "method": "exact equality across all original string fields; first occurrence retained for reference",
     }
 
@@ -56,7 +59,8 @@ def check_schema(ds: Dataset, schema: dict[str, dict[str, Any]] | None) -> dict[
             "violations": [],
             "note": "Inferred types are observations, not requirements. Supply an explicit schema to check violations.",
         }
-    violations = []
+    grouped: dict[tuple[str, str], dict[str, Any]] = {}
+    violation_count = 0
     missing_columns = [name for name in schema if name not in ds.columns]
     extra_columns = [name for name in ds.columns if name not in schema]
     for name, rule in schema.items():
@@ -79,16 +83,16 @@ def check_schema(ds: Dataset, schema: dict[str, dict[str, Any]] | None) -> dict[
                     elif "max" in rule and parsed > rule["max"]:
                         reason = "above_maximum"
             if reason:
-                violations.append((name, reason, row_num))
-
-    grouped = {}
-    for name, reason, row_num in violations:
-        key = name, reason
-        record = grouped.setdefault(key, {"column": name, "reason": reason, "count": 0, "example_rows": []})
-        record["count"] += 1
-        if len(record["example_rows"]) < EXAMPLES_LIMIT:
-            record["example_rows"].append(row_num)
-    return {"status": "checked", "issue_count": len(violations) + len(missing_columns) + len(extra_columns),
+                violation_count += 1
+                key = name, reason
+                record = grouped.get(key)
+                if record is None:
+                    record = {"column": name, "reason": reason, "count": 0, "example_rows": []}
+                    grouped[key] = record
+                record["count"] += 1
+                if len(record["example_rows"]) < EXAMPLES_LIMIT:
+                    record["example_rows"].append(row_num)
+    return {"status": "checked", "issue_count": violation_count + len(missing_columns) + len(extra_columns),
             "missing_columns": missing_columns, "extra_columns": extra_columns,
             "violations": list(grouped.values())}
 

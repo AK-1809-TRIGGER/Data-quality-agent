@@ -1,6 +1,6 @@
 # Data Quality Analyst Agent
 
-**Read-only CSV auditing for reliable business reporting.** A portfolio learning build (AI-assisted) that turns a CSV export into a structured evidence report with prioritized, human-reviewable remediation suggestions. The planner selects tools; deterministic code calculates findings. The planner does not invent counts or modify data.
+**Read-only CSV auditing for reliable business reporting.** This AI-assisted portfolio project turns CSV files into evidence reports and practical review recommendations. The planner chooses tools, while deterministic checks calculate findings without changing source data.
 
 **[▶ Open the live Streamlit demo](https://abhi-data-quality.streamlit.app/)** · [Benchmark report](PERFORMANCE.md) · [Interview guide](INTERVIEW_GUIDE.md)
 
@@ -18,7 +18,7 @@
 | | How this portfolio project addresses the problem |
 | --- | --- |
 | **Problem** | Duplicate orders can inflate reported revenue. Blank fields, invalid dates and quantities can distort category summaries and other business KPIs. |
-| **Solution implemented** | An AI-assisted, read-only CSV auditing workflow with four deterministic checks: column profiling, exact duplicate detection, explicit schema validation and robust numeric flagging. The report identifies evidence and review steps rather than silently changing source data. |
+| **Solution implemented** | Four read-only checks: column profiling, exact duplicates, schema validation and numeric outliers. The report provides evidence and review steps without changing source records. |
 | **Real-world use case** | A reporting analyst could audit an order export before a Power BI refresh or ETL import, investigate questionable records with the data owner and use the evidence report as a review checkpoint. |
 | **Verified result** | The checked-in synthetic sample of 16 orders contains 1 blank field, 1 extra exact duplicate, 4 schema flags and 3 numeric review flags (counts can overlap). The stress-test results below quantify local computational performance. |
 

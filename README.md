@@ -139,7 +139,7 @@ Blank or whitespace-only fields are missing; the literal strings NA, N/A, NULL, 
 
 ## Testing and limitations
 
-- 19 regression tests passed locally, including command-line execution, fixture evidence, malicious tool proposals, planner privacy, no source-data mutation, mocked API planning and FastAPI routes.
+- 25 core/API regression tests and 4 Streamlit tests passed on the hardened build. See [performance and operating envelope](PERFORMANCE.md) for the reproducible 499,500-cell stress fixture, exact report checks, and measured 60.6% lower peak RSS. [Verified CI run](https://github.com/AK-1809-TRIGGER/Data-quality-agent/actions/runs/52546518473).
 - The CSV limit is 5,000,000 bytes, 100,000 records and 200 columns; this intentionally keeps the in-memory review bounded.
 - Exact duplicate rows may represent valid repeated business events. Inferred types are descriptive, not rules.
 - Robust outlier checks require at least eight numeric values and skip insufficient variation. Very large-magnitude values are scaled for numerical stability. Flags do not imply an error or fraud.

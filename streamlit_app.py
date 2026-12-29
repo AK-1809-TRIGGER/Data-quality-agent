@@ -20,6 +20,32 @@ DEMO_MAX_COLUMNS = 50
 REPO_URL = "https://github.com/AK-1809-TRIGGER/Data-quality-agent"
 
 
+def render_business_case() -> None:
+    """Explain why the demonstrated audit matters before showing its metrics."""
+    st.markdown("### Real-world problem → solution")
+    problem, solution, use_case = st.columns(3, border=True)
+    with problem:
+        st.markdown("**Problem**")
+        st.write("Duplicate orders can inflate revenue; blank fields and invalid dates or quantities can distort reports.")
+    with solution:
+        st.markdown("**What this project solves**")
+        st.write("Audits CSVs with four deterministic checks, exposes evidence and gives human-review recommendations without changing source data.")
+    with use_case:
+        st.markdown("**Real-world use case**")
+        st.write("A reporting analyst could review an order export before a Power BI refresh or ETL import to investigate questionable records.")
+    st.markdown(
+        "**Verified sample result:** 16 synthetic order records → 1 blank field, 1 extra exact duplicate, "
+        "4 schema flags and 3 numeric review flags. Counts can overlap."
+    )
+    st.caption("AI-assisted portfolio implementation; a potential reporting workflow, not a deployed Power BI integration or measured client impact.")
+    st.markdown(
+        f"[Audit code]({REPO_URL}/blob/main/dq_agent/tools.py) · "
+        f"[Sample CSV]({REPO_URL}/blob/main/fixtures/orders.csv) · "
+        f"[Validation contract]({REPO_URL}/blob/main/fixtures/orders.schema.json) · "
+        f"[Example JSON report]({REPO_URL}/blob/main/examples/fixture_report.json)"
+    )
+
+
 def render_benchmark() -> None:
     """Display recorded local evidence, not a live-host benchmark or SLA."""
     with st.container(border=True):
@@ -171,6 +197,7 @@ def main() -> None:
         "- Read-only analysis\n- No API key or external LLM\n- No intentional persistence or logging of inputs\n"
         "- 1 MB CSV • 20,000 rows • 50 columns\n- [Source repository](https://github.com/AK-1809-TRIGGER/Data-quality-agent)"
     )
+    render_business_case()
     render_benchmark()
     st.markdown("### Dataset")
     st.caption("Explore missing fields, duplicate records, validation rules, and robust outlier evidence.")

@@ -13,6 +13,19 @@
 | 29 automated tests passed | 25 core/API + 4 Streamlit tests |
 | Public no-key demo | Sample audit, non-sensitive CSV upload, evidence tables and JSON export |
 
+## Real-world problem → solution
+
+| | How this portfolio project addresses the problem |
+| --- | --- |
+| **Problem** | Duplicate orders can inflate reported revenue. Blank fields, invalid dates and quantities can distort category summaries and other business KPIs. |
+| **Solution implemented** | An AI-assisted, read-only CSV auditing workflow with four deterministic checks: column profiling, exact duplicate detection, explicit schema validation and robust numeric flagging. The report identifies evidence and review steps rather than silently changing source data. |
+| **Real-world use case** | A reporting analyst could audit an order export before a Power BI refresh or ETL import, investigate questionable records with the data owner and use the evidence report as a review checkpoint. |
+| **Verified result** | The checked-in synthetic sample of 16 orders contains 1 blank field, 1 extra exact duplicate, 4 schema flags and 3 numeric review flags (counts can overlap). The stress-test results below quantify local computational performance. |
+
+**Explore the implementation:** [Audit tools](dq_agent/tools.py) · [Sample CSV](fixtures/orders.csv) · [Validation contract](fixtures/orders.schema.json) · [Example JSON report](examples/fixture_report.json) · [Streamlit dashboard source](streamlit_app.py).
+
+The Power BI example is a potential downstream reporting workflow; the project is an independent portfolio demonstration, not a deployed integration or evidence of client/business impact.
+
 ## Performance benchmark
 
 The evidence-aggregation optimization counts every duplicate and schema violation while retaining only the first ten example row indices for each relevant category. It does not retain one tuple per invalid cell.
@@ -27,10 +40,6 @@ The evidence-aggregation optimization counts every duplicate and schema violatio
 | Extra duplicates | 9,989 | 9,989 |
 
 All six report hashes were **identical**. Timing varied with host workload; this is not a universal speedup, public-host latency guarantee or production/concurrency test. See [PERFORMANCE.md](PERFORMANCE.md) for the exact report hash, benchmark command, methodology and operating limits.
-
-## Why this project?
-
-Dashboards are vulnerable to duplicate orders, malformed dates, invalid quantities, missing customer fields and unusual values. Cleaning everything automatically can be worse than doing nothing. This assistant surfaces precisely what to review before the dataset enters a reporting pipeline.
 
 ## Architecture
 

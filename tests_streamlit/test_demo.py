@@ -34,6 +34,14 @@ class StreamlitDemoTests(unittest.TestCase):
         self.assertIn("999,190-byte synthetic fixture", documentation)
         self.assertIn("PERFORMANCE.md", documentation)
         self.assertTrue(any("not hosted latency" in c.value for c in app.caption))
+        self.assertIn("Real-world problem → solution", documentation)
+        self.assertIn("**What this project solves**", documentation)
+        self.assertIn("before a Power BI refresh or ETL import", documentation)
+        self.assertIn("16 synthetic order records", documentation)
+        for source_path in ("dq_agent/tools.py", "fixtures/orders.csv", "fixtures/orders.schema.json", "examples/fixture_report.json"):
+            self.assertIn(source_path, documentation)
+        self.assertTrue(any("not a deployed Power BI integration" in c.value for c in app.caption))
+        self.assertLess(documentation.index("Real-world problem → solution"), documentation.index("Performance benchmark"))
 
     def test_upload_requires_consent_and_renders_non_sensitive_fixture(self):
         app = AppTest.from_file(str(APP)).run(timeout=30)

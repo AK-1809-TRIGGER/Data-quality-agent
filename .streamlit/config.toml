@@ -3,3 +3,16 @@ maxUploadSize = 1
 
 [browser]
 gatherUsageStats = false
+
+[theme]
+base = "light"
+primaryColor = "#087B72"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F0F5F8"
+textColor = "#17314A"
+linkColor = "#08685F"
+borderColor = "#D2E0E7"
+dataframeBorderColor = "#D2E0E7"
+showWidgetBorder = true
+baseRadius = "0.65rem"
+font = "sans-serif"

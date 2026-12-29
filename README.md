@@ -1,14 +1,32 @@
 # Data Quality Analyst Agent
 
-**[Open live Streamlit demo](https://abhi-data-quality.streamlit.app/)** · Audit the synthetic CSV and review check evidence.
+**Read-only CSV auditing for reliable business reporting.** A portfolio learning build (AI-assisted) that turns a CSV export into a structured evidence report with prioritized, human-reviewable remediation suggestions. The planner selects tools; deterministic code calculates findings. The planner does not invent counts or modify data.
 
-**Read-only CSV auditing for reliable business reporting.** A portfolio learning build (AI-assisted) that turns a messy export into a structured evidence report with prioritized, human-reviewable remediation suggestions. It separates tool selection from deterministic calculations: the planner never invents counts.
+**[▶ Open the live Streamlit demo](https://abhi-data-quality.streamlit.app/)** · [Benchmark report](PERFORMANCE.md) · [Interview guide](INTERVIEW_GUIDE.md)
 
-<p>
-  <img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white">
-  <img alt="FastAPI optional local UI" src="https://img.shields.io/badge/FastAPI-local%20UI-009688?logo=fastapi&logoColor=white">
-  <img alt="Local by default" src="https://img.shields.io/badge/Planner-local%20by%20default-195b43">
-</p>
+`Python 3.11+` · `Streamlit` · `FastAPI` · `REST API` · `GitHub Actions` · `No external LLM in public demo`
+
+| Project highlights | Verified evidence |
+| --- | --- |
+| 4 read-only tools | Column profiling, exact duplicate detection, schema validation and robust numeric flags |
+| 60.6% lower peak memory | Local stress fixture, identical report output |
+| 29 automated tests passed | 25 core/API + 4 Streamlit tests |
+| Public no-key demo | Sample audit, non-sensitive CSV upload, evidence tables and JSON export |
+
+## Performance benchmark
+
+The evidence-aggregation optimization counts every duplicate and schema violation while retaining only the first ten example row indices for each relevant category. It does not retain one tuple per invalid cell.
+
+**Local stress fixture:** 999,190 bytes, 9,990 rows, 50 columns, 499,500 invalid cells and 9,989 extra duplicates. Python 3.12 / Linux, three alternating fresh processes before and after the optimization (29 Dec 2026).
+
+| Measure (median of three runs) | Before | After |
+| --- | ---: | ---: |
+| Peak process RSS | 75,456 KiB | **29,720 KiB (−60.6%)** |
+| Analyze time | 2.7710 s | 2.5981 s |
+| Schema flags | 499,500 | 499,500 |
+| Extra duplicates | 9,989 | 9,989 |
+
+All six report hashes were **identical**. Timing varied with host workload; this is not a universal speedup, public-host latency guarantee or production/concurrency test. See [PERFORMANCE.md](PERFORMANCE.md) for the exact report hash, benchmark command, methodology and operating limits.
 
 ## Why this project?
 
@@ -32,7 +50,7 @@ flowchart LR
     H --> J
     I --> J
     J --> K[Human review recommendations]
-    K --> L[CLI JSON / local FastAPI UI]
+    K --> L[CLI JSON / local FastAPI UI / Streamlit demo]
 ```
 
 The deterministic default planner selects four named tools; the optional OpenAI function-tool planner can select their order. The controller accepts only those four tools with empty argument objects, executes each at most once, and fills in missing checks locally. The report always derives from tool outputs, not generated prose.
@@ -45,7 +63,7 @@ The deterministic default planner selects four named tools; the optional OpenAI 
 | Outlier flagging | Modified z-score using median absolute deviation; outer IQR fence if MAD = 0 |
 | Review recommendations | Deterministic messages grounded in the evidence and capped example row indices |
 
-No row values are included in the report. Column names and aggregate statistics may themselves be sensitive; the report stays local unless you choose to share it.
+No row values are included in the report. Column names and aggregate statistics may themselves be sensitive; the CLI and local API report stay local unless shared. The public Streamlit host processes submitted data on its server, so use only synthetic or non-sensitive files there.
 
 ## Quick start — no packages or keys required
 
@@ -64,7 +82,9 @@ python -m dq_agent fixtures/orders.csv --schema fixtures/orders.schema.json --fa
 
 Exit code `0`: report generated; `1`: flags detected with `--fail-on-issues`; `2`: invalid input/configuration.
 
-## Streamlit portfolio demo (optional, no API keys)
+## Interactive Streamlit demo (optional, no API keys)
+
+[Open the hosted app](https://abhi-data-quality.streamlit.app/) and explore the sample without uploading anything. The initial dashboard shows the recorded benchmark separately from current audit results. Select the sample or provide a non-sensitive CSV, inspect the four tool outputs, review the recommendations and download the evidence JSON.
 
 Run the interactive version locally:
 
@@ -139,7 +159,7 @@ Blank or whitespace-only fields are missing; the literal strings NA, N/A, NULL, 
 
 ## Testing and limitations
 
-- 25 core/API regression tests and 4 Streamlit tests passed on the hardened build. See [performance and operating envelope](PERFORMANCE.md) for the reproducible 499,500-cell stress fixture, exact report checks, and measured 60.6% lower peak RSS. [Verified CI run](https://github.com/AK-1809-TRIGGER/Data-quality-agent/actions/runs/52546518473).
+- 25 core/API regression tests and 4 Streamlit tests passed on the hardened build. [Verified CI run (Dec 29, 2026)](https://github.com/AK-1809-TRIGGER/Data-quality-agent/actions/runs/52546848969). Tests cover input validation, example bounds, deterministic report generation, planner fallback, no source-data mutation, FastAPI behavior, consent-gated uploads and dashboard results.
 - The CSV limit is 5,000,000 bytes, 100,000 records and 200 columns; this intentionally keeps the in-memory review bounded.
 - Exact duplicate rows may represent valid repeated business events. Inferred types are descriptive, not rules.
 - Robust outlier checks require at least eight numeric values and skip insufficient variation. Very large-magnitude values are scaled for numerical stability. Flags do not imply an error or fraud.

@@ -19,12 +19,21 @@ class StreamlitDemoTests(unittest.TestCase):
         app = AppTest.from_file(str(APP)).run(timeout=30)
         self.assertFalse(app.exception)
         self.assertEqual([(m.label, m.value) for m in app.metric], [
+            ("Peak process RSS", "29,720 KiB"), ("Invalid cells counted", "499,500"),
+            ("Automated tests passed", "29 / 29"),
             ("Data rows", "16"), ("Columns", "5"), ("Missing fields", "1"),
             ("Extra exact duplicates", "1"), ("Schema flags", "4"),
             ("Numeric review flags", "3"),
         ])
         self.assertEqual(len(app.dataframe), 6)
         self.assertIn("Human review recommended", app.warning[0].value)
+        self.assertEqual(app.metric[0].delta, "-60.6% vs before")
+        documentation = "\n".join(m.value for m in app.markdown)
+        self.assertIn("75,456 → 29,720 KiB", documentation)
+        self.assertIn("all six reports had identical SHA-256 hashes", documentation)
+        self.assertIn("999,190-byte synthetic fixture", documentation)
+        self.assertIn("PERFORMANCE.md", documentation)
+        self.assertTrue(any("not hosted latency" in c.value for c in app.caption))
 
     def test_upload_requires_consent_and_renders_non_sensitive_fixture(self):
         app = AppTest.from_file(str(APP)).run(timeout=30)
@@ -38,6 +47,8 @@ class StreamlitDemoTests(unittest.TestCase):
         app.button[0].click().run()
         self.assertFalse(app.exception)
         self.assertEqual([(m.label, m.value) for m in app.metric], [
+            ("Peak process RSS", "29,720 KiB"), ("Invalid cells counted", "499,500"),
+            ("Automated tests passed", "29 / 29"),
             ("Data rows", "3"), ("Columns", "2"), ("Missing fields", "1"),
             ("Extra exact duplicates", "1"), ("Schema flags", "Not checked"),
             ("Numeric review flags", "0"),

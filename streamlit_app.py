@@ -17,6 +17,29 @@ SAMPLE_SCHEMA = ROOT / "fixtures" / "orders.schema.json"
 DEMO_MAX_BYTES = 1_000_000
 DEMO_MAX_ROWS = 20_000
 DEMO_MAX_COLUMNS = 50
+REPO_URL = "https://github.com/AK-1809-TRIGGER/Data-quality-agent"
+
+
+def render_benchmark() -> None:
+    """Display recorded local evidence, not a live-host benchmark or SLA."""
+    with st.container(border=True):
+        st.markdown("### Performance benchmark")
+        st.caption("Recorded local stress check · Python 3.12 / Linux · 29 Dec 2026")
+        memory, coverage, tests = st.columns(3)
+        memory.metric("Peak process RSS", "29,720 KiB", "-60.6% vs before", delta_color="inverse",
+                      delta_arrow="down", border=True, help="Median before: 75,456 KiB.")
+        coverage.metric("Invalid cells counted", "499,500", border=True)
+        tests.metric("Automated tests passed", "29 / 29", border=True)
+        st.markdown(
+            "**75,456 → 29,720 KiB** median peak process memory across three alternating "
+            "before/after fresh-process runs; all six reports had identical SHA-256 hashes. "
+            "The 999,190-byte synthetic fixture contained 9,990 rows × 50 columns."
+        )
+        st.caption(
+            "Local measurements, not hosted latency or concurrent throughput. "
+            "25 core/API tests + 4 UI tests. No production SLA or real-world accuracy claimed."
+        )
+        st.markdown(f"[Benchmark methodology and reproduction commands]({REPO_URL}/blob/main/PERFORMANCE.md)")
 
 
 def audit(raw: bytes, schema_raw: bytes | None = None) -> dict:
@@ -44,13 +67,13 @@ def render_report(report: dict) -> None:
 
     st.subheader("Quality overview")
     first, second, third = st.columns(3)
-    first.metric("Data rows", f"{profile['row_count']:,}")
-    second.metric("Columns", profile["column_count"])
-    third.metric("Missing fields", missing)
+    first.metric("Data rows", f"{profile['row_count']:,}", border=True)
+    second.metric("Columns", profile["column_count"], border=True)
+    third.metric("Missing fields", missing, border=True)
     first, second, third = st.columns(3)
-    first.metric("Extra exact duplicates", duplicates["exact_duplicate_count"])
-    second.metric("Schema flags", schema["issue_count"] if schema["status"] == "checked" else "Not checked")
-    third.metric("Numeric review flags", numeric_flags)
+    first.metric("Extra exact duplicates", duplicates["exact_duplicate_count"], border=True)
+    second.metric("Schema flags", schema["issue_count"] if schema["status"] == "checked" else "Not checked", border=True)
+    third.metric("Numeric review flags", numeric_flags, border=True)
     if report["review_required"]:
         st.warning("Human review recommended. The audit does not change or delete any rows.")
     else:
@@ -133,17 +156,24 @@ def render_report(report: dict) -> None:
 
 def main() -> None:
     st.set_page_config(page_title="Data Quality Analyst | Portfolio Demo", page_icon="🔍", layout="wide")
-    st.title("Data Quality Analyst Agent")
-    st.caption("A portfolio learning build · deterministic tool orchestration · Python")
-    st.markdown(
-        "Audit a CSV before it enters a business reporting pipeline. "
-        "Explore missing fields, duplicate records, validation rules, and robust outlier evidence."
-    )
+    st.caption("DATA QUALITY / ANALYTICS ENGINEERING")
+    st.title("Data Quality Analyst Agent", anchor=False)
+    st.markdown("Audit a CSV before it enters a business reporting pipeline.")
+    with st.container(horizontal=True):
+        st.badge("Read-only", icon=":material/lock:", color="green")
+        st.badge("4 deterministic tools", icon=":material/checklist:", color="blue")
+        st.badge("No external LLM", icon=":material/dns:", color="gray")
+    st.caption("Portfolio learning build · Python · Streamlit · FastAPI (local)")
+    st.sidebar.header("Audit workspace")
+    st.sidebar.caption("Load → profile → validate → human review")
     st.sidebar.markdown("### Demo safeguards")
     st.sidebar.markdown(
         "- Read-only analysis\n- No API key or external LLM\n- No intentional persistence or logging of inputs\n"
         "- 1 MB CSV • 20,000 rows • 50 columns\n- [Source repository](https://github.com/AK-1809-TRIGGER/Data-quality-agent)"
     )
+    render_benchmark()
+    st.markdown("### Dataset")
+    st.caption("Explore missing fields, duplicate records, validation rules, and robust outlier evidence.")
     source = st.radio("Choose a dataset", ["Synthetic orders sample", "Upload a non-sensitive CSV"], horizontal=True)
     if source == "Synthetic orders sample":
         st.caption("Synthetic demonstration data. Results are not measured business or client outcomes.")
@@ -170,6 +200,10 @@ def main() -> None:
                 st.error(str(exc))
             else:
                 render_report(report)
+
+    st.divider()
+    st.caption("Evidence-first analytics · No automatic data modifications. Review findings before acting.")
+    st.markdown(f"[Source & documentation]({REPO_URL}) · [Interview guide]({REPO_URL}/blob/main/INTERVIEW_GUIDE.md)")
 
 
 if __name__ == "__main__":

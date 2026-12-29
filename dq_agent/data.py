@@ -126,12 +126,29 @@ def infer_kind(values: list[str]) -> str:
     return "string"
 
 
+def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        key.encode("utf-8")  # Reject unpaired Unicode surrogates before report serialization.
+        if key in result:
+            raise InputError("Schema contains duplicate JSON keys.")
+        result[key] = value
+    return result
+
+
+def _reject_json_constant(_: str) -> Any:
+    raise InputError("Schema must not contain nonfinite JSON constants.")
+
+
 def parse_schema(raw: bytes) -> dict[str, dict[str, Any]]:
     if len(raw) > MAX_SCHEMA_BYTES:
         raise InputError("Schema exceeds 100 KB.")
     try:
-        schema = json.loads(raw)
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        schema = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=_unique_json_object,
+                            parse_constant=_reject_json_constant)
+    except InputError:
+        raise
+    except (ValueError, RecursionError) as exc:
         raise InputError("Schema must be valid UTF-8 JSON.") from exc
     if not isinstance(schema, dict) or set(schema) != {"columns"}:
         raise InputError('Schema must be an object with only the key "columns".')
